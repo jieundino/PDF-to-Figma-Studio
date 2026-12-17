@@ -1,8 +1,8 @@
 # PDF to Figma Studio
 
-PDF의 텍스트·이미지·벡터를 Figma Design에서 편집할 수 있는 레이어로 복원합니다. 가져오기 중 빈 프레임이 남는 문제에서 출발해 Python·JSON 기반 흐름을 플러그인 안에서 직접 분석하는 방식으로 개선했습니다.
+PDF의 텍스트·이미지·벡터를 Figma Design에서 편집할 수 있는 레이어로 복원합니다. AI로 제작한 포트폴리오 PDF의 텍스트·이미지·도식을 전체 재생성 없이 수정하려는 목적에서 시작했습니다. 가져오기 중 빈 프레임이 남는 문제를 계기로 Python·JSON 기반 흐름을 플러그인 안에서 직접 분석하는 방식으로 개선했습니다.
 
-[English](README.md) · [기술 구조](docs/ARCHITECTURE.md) · [QA](docs/QA_REPORT.md) · [개인정보 안내](docs/PRIVACY.md)
+[English](README.md) · [기술 구조](docs/ARCHITECTURE.md) · [QA](docs/QA_REPORT.md) · [개발 사례](docs/CASE_STUDY.md) · [개인정보 안내](docs/PRIVACY.md)
 
 ## 설치 및 사용
 
@@ -18,6 +18,14 @@ PDF의 텍스트·이미지·벡터를 Figma Design에서 편집할 수 있는 �
 - PDF 직접 분석, 지연 미리보기, 편집 레이어·참조 PNG 생성, 페이지별 체크포인트와 선택 복구
 - 워커 차단 시 내장 호환 모드, 로컬 텍스트 인식, 32 MiB 이상 PDF 구간 읽기, 선택적 PNG 비교
 - 글꼴 대체, 원본 PDF 내부 링크, 복합 소프트 마스크와 메쉬 셰이딩은 검토가 필요할 수 있습니다. OCR의 글자·공백 및 배치는 문서 품질에 영향을 받습니다. WebAssembly가 차단되면 원본 스캔 이미지가 남습니다. 250 MiB 상한의 성능 측정은 별도 검증 항목입니다.
+
+## 검증 및 알려진 문제
+
+- [v0.4.0 Preview 릴리스](https://github.com/jieundino/PDF-to-Figma-Studio/releases/tag/v0.4.0) 및 [GitHub Actions 성공 기록](https://github.com/jieundino/PDF-to-Figma-Studio/actions/runs/50060880282).
+- Node 23개·Python 3개 테스트 통과. 19페이지 모의 Figma 복구 시험에서 정상 프레임 16개를 보존하고 빈 프레임 22개를 복구했습니다.
+- 실제 Desktop 합성 PDF 6페이지 검증 중 스캔 2페이지에서 예상 레이어 10/10개(이미지 2개, OCR 텍스트 8개)가 생성됐습니다. 구조 검증은 문자 인식률이나 시각적 일치율과 별개입니다.
+- 한글 OCR 불필요한 공백([#1](https://github.com/jieundino/PDF-to-Figma-Studio/issues/1))과 배치 편차([#2](https://github.com/jieundino/PDF-to-Figma-Studio/issues/2))는 미해결입니다. v0.4.1은 아직 출시하지 않았습니다.
+- 기존 v0.4.0 Desktop 검증과 공개용 재빌드 검증은 완료했으나, 공개 ZIP 재설치 후 Desktop 스모크 테스트 및 Community 등록은 남아 있습니다. [QA 범위](docs/QA_REPORT.md)
 
 ## 개발과 기여
 

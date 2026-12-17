@@ -15,7 +15,7 @@ The rebuilt `code.js`, `ui.html` and development `manifest.json` match the origi
 | OCR and blocked WebAssembly | PASS · bundled models with workers blocked and WebAssembly allowed; separate blocked-WebAssembly test keeps scan image and marks partial completion |
 | Complex graphics | PASS · one clipped axial gradient and rectangular clipping coverage in fixtures; no claim for all SVG or PDF effects |
 | Large PDF | PASS · 33 MiB fixture, local range route, independent SHA-256 equality and generated layer plan |
-| New GitHub-hosted workflow | NOT RUN · local checks executed; a hosted run needs an authorized repository |
+| GitHub-hosted workflow | Initial hosted build, Node and Python checks passed. Chromium setup required pinning the runner to Ubuntu 24.04 for Playwright 1.57.0. See the Actions result for the release commit. |
 | Desktop with the packaged candidate or a new Community ID | NOT RUN in this preparation · prior v0.4.0 owner-run results below |
 
 ## Prior Figma Desktop evidence

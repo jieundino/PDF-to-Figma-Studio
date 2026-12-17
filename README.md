@@ -1,8 +1,8 @@
 # PDF to Figma Studio
 
-Convert a PDF into editable text, images and vectors in Figma Design. The project grew out of a failed multi-page import that left empty frames and made it hard to resume without duplicating work. It evolved from a Python-to-JSON importer into a self-contained plugin with page-level recovery and optional local OCR.
+Convert a PDF into editable text, images and vectors in Figma Design. It started as a way to refine an AI-assisted portfolio PDF in Figma without regenerating the entire document. A failed multi-page import left empty frames and made it hard to resume without duplicating work. It evolved from a Python-to-JSON importer into a self-contained plugin with page-level recovery and optional local OCR.
 
-[한국어](README.ko.md) · [Architecture](docs/ARCHITECTURE.md) · [QA](docs/QA_REPORT.md) · [Privacy](docs/PRIVACY.md)
+[한국어](README.ko.md) · [Architecture](docs/ARCHITECTURE.md) · [QA](docs/QA_REPORT.md) · [Case study](docs/CASE_STUDY.md) · [Privacy](docs/PRIVACY.md)
 
 ## Install and use
 
@@ -21,6 +21,13 @@ The ZIP contains the build and offline assets. Node.js and Python are required o
 - On-device Korean and English OCR, local range reads for PDFs of at least 32 MiB, and optional visual comparison.
 
 Font substitutions, complex clipping, blend modes, internal links and mesh shading can require review. OCR accuracy and word spacing vary. With WebAssembly blocked, the scan image is retained and OCR is skipped. Input is capped at 250 MiB. The release QA distinguishes the observed 33 MiB case from capacity and memory limits that remain unmeasured. [QA report](docs/QA_REPORT.md)
+
+## Verification and known issues
+
+- [v0.4.0 preview release](https://github.com/jieundino/PDF-to-Figma-Studio/releases/tag/v0.4.0) and [successful hosted CI run](https://github.com/jieundino/PDF-to-Figma-Studio/actions/runs/50060880282).
+- 23 Node and 3 Python tests passed; a 19-page mock regression preserved 16 frames and recovered 22. Owner-run Desktop QA covered six synthetic pages, including two scans with 10/10 expected layers (2 images, 8 OCR text nodes).
+- OCR spacing ([#1](https://github.com/jieundino/PDF-to-Figma-Studio/issues/1)) and geometry warnings ([#2](https://github.com/jieundino/PDF-to-Figma-Studio/issues/2)) remain open; v0.4.1 is not released. Structural completeness is not OCR accuracy or pixel-perfect fidelity.
+- The original v0.4.0 build was Desktop-tested; a fresh Desktop smoke test of the published ZIP and Community publication are pending. See [QA scope](docs/QA_REPORT.md).
 
 ## Development
 

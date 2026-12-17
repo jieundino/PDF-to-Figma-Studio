@@ -1,6 +1,7 @@
 {
   "name": "pdf-to-figma-studio",
   "version": "0.4.0",
+  "license": "MIT",
   "private": true,
   "scripts": {
     "build": "tsc -p tsconfig.json && tsc -p tsconfig.ui.json && node build-ui.cjs",

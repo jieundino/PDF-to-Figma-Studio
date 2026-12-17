@@ -1,6 +1,6 @@
 # Third-party notices
 
-The plugin ZIP includes upstream license texts in `licenses/`. The source tree preserves the exact OCR submodule notices in `licenses/ocr-upstream/`. Generated builds place all notices under `dist/licenses/`. The proposed project MIT license applies only to the project's own code if approved.
+The plugin ZIP includes upstream license texts in `licenses/`. The source tree preserves the exact OCR submodule notices in `licenses/ocr-upstream/`. Generated builds place all notices under `dist/licenses/`. The project MIT license covers the project's own code.
 
 | Component | Notice shipped in the plugin |
 | --- | --- |
@@ -29,4 +29,4 @@ The exact npm revision for Tesseract.js Core 6.1.2 is `3d12e9b2d4e0e9e64bd0793e2
 | OpenLibm | `ae2d91698508701c83cab83714d42a1146dccf85` | `OPENLIBM-LICENSE.txt` |
 | zlib | `21767c654d31d2dccdde4330529775c6c5fd5389` | `ZLIB-README.txt` |
 
-TypeScript, esbuild, Figma typings, Playwright and PyMuPDF are build/test dependencies. PyMuPDF powers the optional CLI and fixture generator and is offered upstream under AGPL or a commercial license. Its library and runtime are installed separately and are absent from the plugin ZIP. Review the CLI's distribution terms as part of approving the project license. [PyMuPDF licensing](https://pymupdf.readthedocs.io/en/latest/about.html#license-and-copyright)
+TypeScript, esbuild, Figma typings, Playwright and PyMuPDF are build/test dependencies. PyMuPDF powers the optional CLI and fixture generator and is offered upstream under AGPL or a commercial license. Its library and runtime are installed separately and are absent from the plugin ZIP. Redistribution of the optional CLI with PyMuPDF is subject to the upstream terms. [PyMuPDF licensing](https://pymupdf.readthedocs.io/en/latest/about.html#license-and-copyright)

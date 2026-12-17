@@ -6,7 +6,7 @@ PDF의 텍스트·이미지·벡터를 Figma Design에서 편집할 수 있는 �
 
 ## 설치 및 사용
 
-1. v0.4.0 설치용 ZIP을 폴더에 풉니다. Figma Desktop에서 Design 파일을 엽니다.
+1. [v0.4.0 설치용 ZIP](https://github.com/jieundino/PDF-to-Figma-Studio/releases/download/v0.4.0/PDF-to-Figma-Studio_v0.4.0_plugin-only.zip)을 폴더에 풉니다. Figma Desktop에서 Design 파일을 엽니다.
 2. **Plugins → Development → Import plugin from manifest**에서 압축을 푼 폴더의 `manifest.json`을 선택합니다.
 3. **PDF to Figma Studio**를 실행해 PDF를 놓거나 선택한 뒤 페이지와 **Editable**, **Reference**, **Both** 모드를 고릅니다. [합성 샘플 PDF](fixtures/synthetic-mixed.pdf)로 시작할 수 있습니다.
 4. 중단한 작업은 같은 문서·페이지·배율로 이어서 가져옵니다. 스캔 문서는 필요할 때 고급 설정에서 한글·영문 OCR을 켭니다. 인식 결과는 원본 이미지를 유지한 채 숨김 상태의 편집용 텍스트로 생성됩니다.
@@ -25,4 +25,4 @@ Node.js 24로 `npm ci`, `npm run build`, `npm test`를 실행합니다. Chromium
 
 개발에는 AI를 사용했습니다. 구현, 디버깅, 자동화 테스트와 문서 작성에 AI 도움을 받았고, 프로젝트 소유자는 요구사항 정의, 테스트 입력과 피드백 제공, 레이아웃 문제 재현 및 Figma Desktop 수동 검증을 맡았습니다.
 
-프로젝트 코드의 MIT 적용은 소유자 확인 대기 중입니다. [현재 고지](LICENSE) · [MIT 초안](LICENSE-MIT-DRAFT.md) · [타사 고지](THIRD_PARTY_LICENSES.md)
+프로젝트 자체 코드에는 [MIT 라이선스](LICENSE)를 적용합니다. 동봉한 구성 요소에는 각 [타사 라이선스](THIRD_PARTY_LICENSES.md)가 적용됩니다.

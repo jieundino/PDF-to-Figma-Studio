@@ -33,7 +33,7 @@ Use original drawings and the included generated sample. Export PNGs from Figma;
 
 ## Submission
 
-1. Approve the project license and publisher identity, assign the final ID, and complete the [manual checklist](MANUAL_TEST_GUIDE.md).
+1. Confirm the publisher identity, assign the final ID, and complete the [manual checklist](MANUAL_TEST_GUIDE.md).
 2. In Figma Desktop open a Design file and use **Plugins → Manage plugins → Publish** for the owned plugin.
 3. Enter the description and category. Attach original icon and cover. Set a support contact, link the repository's Issues tab for general requests and use the [privacy notice](PRIVACY.md) when filling the disclosure.
 4. Review the reported network access, keep the resource free, and submit for Figma review only after approval. [Figma publication workflow](https://help.figma.com/hc/en-us/articles/360042293394-Publish-classic-plugins-to-the-Figma-Community)

@@ -1,0 +1,40 @@
+name: Build and verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: python scripts/audit_tracked.py
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - run: python -m pip install -r cli/requirements.txt
+      - run: python -m unittest discover -s tests -v
+      - run: npx --no-install playwright-core install --with-deps chromium
+      - run: npm run test:browser
+      - run: python scripts/package_plugin.py release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: validated-plugin
+          path: release/
+          if-no-files-found: error

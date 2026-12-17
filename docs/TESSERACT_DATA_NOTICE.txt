@@ -1,0 +1,16 @@
+OCR models
+
+Packaged model files:
+  @tesseract.js-data/eng 1.0.0
+  @tesseract.js-data/kor 1.0.0
+  4.0.0_best_int/*.traineddata.gz
+
+The language packages declare MIT in npm metadata.
+Tesseract upstream tessdata models are published under the Apache License 2.0.
+Project and data sources:
+  https://github.com/naptha/tessdata
+  https://github.com/tesseract-ocr/tessdata_best
+  https://www.npmjs.com/package/@tesseract.js-data/eng
+  https://www.npmjs.com/package/@tesseract.js-data/kor
+
+The Apache 2.0 text is reproduced in LICENSE_TESSERACT_CORE.

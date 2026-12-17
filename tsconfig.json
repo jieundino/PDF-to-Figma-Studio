@@ -1,0 +1,7 @@
+{
+  "compilerOptions": {
+    "target": "ES2019", "module": "none", "strict": true, "outFile": "dist/code.js",
+    "lib": ["ES2020", "DOM"], "skipLibCheck": true, "types": ["@figma/plugin-typings"]
+  },
+  "files": ["src/shared/types.ts", "src/shared/protocol.ts", "src/main/fonts.ts", "src/main/layers.ts", "src/main/recovery.ts", "src/main/code.ts"]
+}

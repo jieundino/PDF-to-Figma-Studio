@@ -1,0 +1,14 @@
+/node_modules/
+/dist/
+/release/
+/.venv/
+__pycache__/
+*.pyc
+*.log
+*.zip
+.env
+.env.*
+/.private/
+/local-fixtures/
+/test-results/
+/playwright-report/

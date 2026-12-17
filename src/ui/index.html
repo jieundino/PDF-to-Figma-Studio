@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root { color-scheme:light dark; --background:var(--figma-color-bg,#fff); --panel:var(--figma-color-bg-secondary,#f4f5f8); --ink:var(--figma-color-text,#18202b); --muted:var(--figma-color-text-secondary,#535e70); --line:var(--figma-color-border,#d8dce4); --accent:var(--figma-color-bg-brand,#275bd8); --on-accent:var(--figma-color-text-onbrand,#fff); }
+@media (prefers-color-scheme:dark){:root{--background:var(--figma-color-bg,#24262b);--panel:var(--figma-color-bg-secondary,#2d3037);--ink:var(--figma-color-text,#f2f4f8);--muted:var(--figma-color-text-secondary,#bcc5d3);--line:var(--figma-color-border,#454951)}}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--background);color:var(--ink);font:12px/1.5 Inter,"Noto Sans KR",Arial,sans-serif}
+header{padding:17px 20px 13px;border-bottom:1px solid var(--line)}
+header .build{font-size:11px;margin-left:6px;font-weight:500;letter-spacing:0}
+h1{font-size:19px;letter-spacing:-.35px;margin:0}
+h2{font-size:13px;margin:0 0 8px}
+main{padding:16px 20px 20px}
+small,.muted{color:var(--muted)}
+section{margin:0 0 17px}
+button,input,select,.button{font:inherit;color:inherit;background:var(--background);border:1px solid var(--line);border-radius:7px;padding:6px 9px;min-width:0}
+button,.button,summary{cursor:pointer}
+button:disabled,input:disabled,select:disabled{opacity:.48;cursor:default}
+button:hover:not(:disabled),.button:hover{border-color:var(--accent)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:650}
+.drop{display:grid;justify-items:center;gap:7px;border:1px dashed var(--line);border-radius:11px;background:var(--panel);padding:20px 10px}
+.drop[data-hover=true]{border-color:var(--accent);outline:2px solid var(--accent);outline-offset:2px}
+.file{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}
+.file:focus-visible + label{outline:2px solid var(--accent);outline-offset:2px}
+.file:disabled + label{opacity:.48;cursor:default}
+.filename{font-weight:650;overflow-wrap:anywhere}
+.meta{padding:10px 0 0}
+.line,.actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.line input{flex:1}
+.actions{margin:8px 0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.grid label{display:grid;gap:4px}
+.check{display:flex;align-items:center;gap:6px;margin-top:6px}
+.check input{margin:0;accent-color:var(--accent)}
+.pages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;max-height:218px;overflow:auto;padding:2px;margin-top:8px}
+.page{border:1px solid var(--line);border-radius:8px;padding:5px;min-width:0}
+.page label{display:flex;align-items:center;gap:4px}
+.page label span,.page small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.page small{display:block;font-size:10px;padding-left:3px}
+.preview{height:66px;background:var(--panel);border-radius:5px;display:grid;place-items:center;color:var(--muted)}
+.preview img,.preview span{grid-area:1/1;width:100%;height:100%;object-fit:contain}
+.preview span{display:grid;place-items:center}
+details{border-top:1px solid var(--line);padding:8px 0}
+details .grid{margin-top:8px}
+summary{font-weight:600}
+progress{display:block;width:100%;height:7px;accent-color:var(--accent);margin:8px 0}
+#status,#summary{white-space:pre-line;overflow-wrap:anywhere;margin:7px 0}
+#log{white-space:pre-wrap;overflow:auto;max-height:175px;font-size:11px;overflow-wrap:anywhere}
+.results{overflow:auto;max-height:230px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:4px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{position:sticky;top:0;background:var(--panel)}
+td button{padding:2px 6px}
+tr[data-state=FAILED] td:nth-child(3),tr[data-state=PARTIAL] td:nth-child(3){font-weight:700}
+</style>
+</head>
+<body>
+<header><h1>PDF to Figma Studio <small class="build">/*VERSION*/</small></h1><small id="connection" role="status">Figma main 연결 확인 중</small></header>
+<main>
+  <section aria-label="문서 선택">
+    <div class="drop" id="drop">
+      <strong>PDF를 여기에 끌어다 놓으세요</strong>
+      <input class="file" id="pdf" type="file" accept=".pdf,application/pdf" data-setting data-file>
+      <label class="button" for="pdf">PDF 파일 선택</label>
+      <small>로컬 처리 · PDF · 고급 설정에서 Studio JSON 지원</small>
+    </div>
+    <div class="meta"><div class="filename" id="filename"></div><small id="meta"></small></div>
+  </section>
+  <div id="workspace" hidden>
+    <section aria-labelledby="pagesTitle">
+      <h2 id="pagesTitle">페이지 선택</h2>
+      <div class="line">
+        <input id="range" aria-label="페이지 범위" placeholder="예: 1-8, 10, 12-19" data-setting>
+        <button id="apply" data-setting>범위 적용</button>
+        <button id="all" data-setting>전체</button>
+        <button id="none" data-setting>해제</button>
+      </div>
+      <div class="pages" id="pages"></div>
+    </section>
+    <section aria-labelledby="optionsTitle">
+      <h2 id="optionsTitle">가져오기 설정</h2>
+      <div class="grid">
+        <label>레이어 모드<select id="mode" data-setting><option value="editable">Editable</option><option value="reference">Reference</option><option value="both">Both</option></select></label>
+        <label>배치<select id="cols" data-setting><option value="4">4열</option><option value="3">3열</option><option value="2">2열</option><option value="1">세로</option></select></label>
+        <label>페이지 배율<input id="scale" type="number" min=".1" max="5" step=".01" value="1" data-setting></label>
+        <label>프레임 간격 (px)<input id="gap" type="number" min="0" max="1000" value="80" data-setting></label>
+      </div>
+      <label class="check"><input id="recover" type="checkbox" checked data-setting>검증 중 누락 발견 시 자동 재시도</label>
+      <label class="check"><input id="visual" type="checkbox" data-setting>원본과 편집 프레임 PNG 비교</label>
+      <div class="actions">
+        <button class="primary" id="start" data-setting>선택 가져오기 / 이어서</button>
+        <button id="importAll" data-setting>전체 가져오기</button>
+      </div>
+    </section>
+  </div>
+  <section aria-labelledby="progressTitle">
+    <h2 id="progressTitle">진행 및 검증 결과</h2>
+    <progress id="progress" aria-label="페이지 모드 작업 진행률" value="0" max="1"></progress>
+    <div id="status" class="muted" role="status">PDF 파일을 선택하세요</div>
+    <div class="actions">
+      <button id="pause">일시정지</button><button id="cancel">취소</button>
+      <button id="validate" data-setting>전체 검증</button><button id="retry">실패/부분 재시도</button><button id="repair" data-setting>선택 누락 복구</button>
+    </div>
+    <div id="summary" aria-live="polite"></div>
+    <div class="results"><table id="resultTable" hidden><thead><tr><th>페이지</th><th>모드</th><th>상태</th><th>레이어</th><th>재시도</th><th>보기</th></tr></thead><tbody id="resultRows"></tbody></table></div>
+    <div class="actions"><button id="json">JSON 보고서</button><button id="md">Markdown 보고서</button></div>
+  </section>
+  <details>
+    <summary>고급 설정</summary>
+    <div class="actions">
+      <input class="file" id="legacyJson" type="file" accept=".json,application/json" data-setting data-file>
+      <label class="button" for="legacyJson">Studio JSON 열기</label>
+      <button id="exportPlan" data-setting>선택 페이지 JSON 백업</button>
+    </div>
+    <div class="grid">
+      <label>기본 대체 글꼴<input id="font" placeholder="예: Inter" data-setting></label>
+      <label>한글 대체 글꼴<input id="korean" placeholder="예: Noto Sans KR" data-setting></label>
+      <label>코드 대체 글꼴<input id="mono" placeholder="예: D2Coding" data-setting></label>
+      <label>최대 재시도<input id="retries" type="number" min="0" max="5" value="3" data-setting></label>
+      <label>재시도 간격 (ms)<input id="delay" type="number" min="0" max="5000" value="250" data-setting></label>
+    </div>
+    <label class="check"><input id="legacy" type="checkbox" data-setting>이전 가져오기에서 남은 빈 프레임 재사용</label>
+    <label class="check"><input id="staging" type="checkbox" data-setting>검증 성공 시 수정되지 않은 불완전 프레임 교체</label>
+    <label class="check"><input id="upgrade" type="checkbox" data-setting>검증 후 이전 버전의 수정되지 않은 편집 프레임 교체</label>
+    <label class="check"><input id="ocr" type="checkbox" data-setting>스캔 페이지 한국어·영어 OCR (숨겨진 편집용 텍스트 추가)</label>
+  </details>
+  <details id="logs"><summary>세부 로그</summary><pre id="log"></pre></details>
+</main>
+<script>/*APP*/</script>
+</body>
+</html>

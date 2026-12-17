@@ -1,0 +1,22 @@
+name: Bug report
+description: Report a problem using a synthetic or redistributable reproduction
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Plugin version and editor host
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps and expected result
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: Use a sanitized summary. Original PDFs, reports, credentials and sensitive screenshots should stay private.
+    validations:
+      required: true

@@ -1,0 +1,45 @@
+# PDF to Figma Studio
+
+Convert a PDF into editable text, images and vectors in Figma Design. The project grew out of a failed multi-page import that left empty frames and made it hard to resume without duplicating work. It evolved from a Python-to-JSON importer into a self-contained plugin with page-level recovery and optional local OCR.
+
+[한국어](README.ko.md) · [Architecture](docs/ARCHITECTURE.md) · [QA](docs/QA_REPORT.md) · [Privacy](docs/PRIVACY.md)
+
+## Install and use
+
+1. Extract the v0.4.0 plugin-only ZIP to a folder. In Figma Desktop, open a Figma Design file.
+2. Open **Plugins → Development → Import plugin from manifest**. Select the extracted `manifest.json` and run **PDF to Figma Studio** from the Development menu.
+3. Drop in a PDF, select pages, and choose **Editable**, **Reference**, or **Both**. Reopen the same file and settings to resume a managed import. Start with the [synthetic sample](fixtures/synthetic-mixed.pdf).
+4. Enable Korean/English OCR in advanced settings for scanned pages if needed. Recognized text is editable and hidden by default to preserve the appearance of the scan.
+
+The ZIP contains the build and offline assets. Node.js and Python are required only for development or fixture generation. The current manifest carries the existing development ID. Community publication and the assigned ID are covered in the [publication guide](docs/FIGMA_COMMUNITY.md).
+
+## Features and limits
+
+- Direct PDF import, selected pages, on-demand thumbnails, editable Figma nodes and reference PNGs.
+- Page checkpoints, retry and status queries, layer validation and recovery, opt-in staged replacement of earlier untouched frames.
+- Bundled PDF.js with an in-iframe fallback when Blob workers are blocked. The plugin manifest denies network access.
+- On-device Korean and English OCR, local range reads for PDFs of at least 32 MiB, and optional visual comparison.
+
+Font substitutions, complex clipping, blend modes, internal links and mesh shading can require review. OCR accuracy and word spacing vary. With WebAssembly blocked, the scan image is retained and OCR is skipped. Input is capped at 250 MiB. The release QA distinguishes the observed 33 MiB case from capacity and memory limits that remain unmeasured. [QA report](docs/QA_REPORT.md)
+
+## Development
+
+Use Node.js 24 and npm. Python 3.10+ is used for the optional CLI, fixture regeneration and release packaging. Fixtures in the repository are synthetic and ready for the browser and Node tests.
+
+```sh
+npm ci
+npm run build
+npm test
+npx playwright-core install chromium
+npm run test:browser
+python -m pip install -r cli/requirements.txt
+python -m unittest discover -s tests -v
+```
+
+See [contributing](CONTRIBUTING.md) for fixture generation and [release preparation](docs/PUBLICATION.md) for checksums, packaging and publication steps.
+
+## Development credit and licensing
+
+This project was developed with AI assistance for implementation, debugging, tests and documentation. The project owner supplied requirements, sample inputs and feedback, reproduced layout issues, and ran the Figma Desktop acceptance checks. Historical private material was used for local validation. The repository fixtures are separately generated.
+
+The project MIT license is pending owner approval. The [project notice](LICENSE), [MIT draft](LICENSE-MIT-DRAFT.md) and [third-party notices](THIRD_PARTY_LICENSES.md) cover distinct materials.

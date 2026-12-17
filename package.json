@@ -1,0 +1,23 @@
+{
+  "name": "pdf-to-figma-studio",
+  "version": "0.4.0",
+  "private": true,
+  "scripts": {
+    "build": "tsc -p tsconfig.json && tsc -p tsconfig.ui.json && node build-ui.cjs",
+    "test": "node --test tests/*.test.cjs",
+    "test:browser": "node tests/browser.cjs"
+  },
+  "devDependencies": {
+    "@figma/plugin-typings": "1.122.0",
+    "esbuild": "0.27.1",
+    "playwright-core": "1.57.0",
+    "typescript": "5.8.3"
+  },
+  "dependencies": {
+    "@noble/hashes": "1.8.0",
+    "@tesseract.js-data/eng": "1.0.0",
+    "@tesseract.js-data/kor": "1.0.0",
+    "pdfjs-dist": "5.4.624",
+    "tesseract.js-core": "6.1.2"
+  }
+}

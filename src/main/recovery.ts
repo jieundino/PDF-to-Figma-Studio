@@ -35,8 +35,8 @@ namespace Studio {
 
   function planRank(value:unknown){
     if(typeof value!=='string')return -1;
-    const match=value.match(/^pdfjs-5\.4\.624-plan-(\d+)(-ocr-1)?$/);
-    return match?Number(match[1])*2+(match[2]?1:0):-1;
+    const match=value.match(/^pdfjs-5\.4\.624-plan-(\d+)(?:-ocr-([12]))?$/);
+    return match?Number(match[1])*3+Number(match[2]??0):-1;
   }
 
   function olderDirectFrames(children:readonly SceneNode[],doc:string,p:Plan){

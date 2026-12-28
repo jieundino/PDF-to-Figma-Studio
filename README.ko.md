@@ -6,7 +6,7 @@ PDF의 텍스트·이미지·벡터를 Figma Design에서 편집할 수 있는 �
 
 ## 설치 및 사용
 
-1. [v0.4.0 설치용 ZIP](https://github.com/jieundino/PDF-to-Figma-Studio/releases/download/v0.4.0/PDF-to-Figma-Studio_v0.4.0_plugin-only.zip)을 폴더에 풉니다. Figma Desktop에서 Design 파일을 엽니다.
+1. [최신 설치용 ZIP](https://github.com/jieundino/PDF-to-Figma-Studio/releases/latest)을 폴더에 풉니다. Figma Desktop에서 Design 파일을 엽니다.
 2. **Plugins → Development → Import plugin from manifest**에서 압축을 푼 폴더의 `manifest.json`을 선택합니다.
 3. **PDF to Figma Studio**를 실행해 PDF를 놓거나 선택한 뒤 페이지와 **Editable**, **Reference**, **Both** 모드를 고릅니다. [합성 샘플 PDF](fixtures/synthetic-mixed.pdf)로 시작할 수 있습니다.
 4. 중단한 작업은 같은 문서·페이지·배율로 이어서 가져옵니다. 스캔 문서는 필요할 때 고급 설정에서 한글·영문 OCR을 켭니다. 인식 결과는 원본 이미지를 유지한 채 숨김 상태의 편집용 텍스트로 생성됩니다.

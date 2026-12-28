@@ -1,9 +1,21 @@
-import type { PDFPageProxy } from 'pdfjs-dist';
+import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
 import { type Bounds, type Matrix, transformBounds } from './geometry';
 
-export function annotations(items:Awaited<ReturnType<PDFPageProxy['getAnnotations']>>,v:Matrix,
+async function destinationPage(pdf:PDFDocumentProxy,dest:unknown){
+  try{
+    const explicit=typeof dest==='string'?await pdf.getDestination(dest):dest;
+    if(!Array.isArray(explicit)||!explicit.length)return undefined;
+    const ref=explicit[0];
+    const index=Number.isInteger(ref)?ref:ref&&Number.isInteger(ref.num)&&Number.isInteger(ref.gen)?
+      await pdf.getPageIndex(ref):-1;
+    if(index>=0&&index<pdf.numPages)return index+1;
+  }catch{ /* An invalid destination should not prevent importing its page. */ }
+  return undefined;
+}
+
+export async function annotations(pdf:PDFDocumentProxy,items:Awaited<ReturnType<PDFPageProxy['getAnnotations']>>,v:Matrix,
   elements:Studio.Element[],issues:Set<string>){
-  const links:{bounds:Bounds;url?:string;type:string}[]=[];
+  const links:{bounds:Bounds;url?:string;page?:number;type:string}[]=[];
   for(const item of items){
     if(!item.rect||item.noView)continue;
     const bounds=transformBounds(v,item.rect);
@@ -12,8 +24,9 @@ export function annotations(items:Awaited<ReturnType<PDFPageProxy['getAnnotation
       continue;
     }
     const url=typeof item.url==='string'&&/^https?:\/\//i.test(item.url)?item.url:undefined;
-    links.push({bounds,url,type:url?'external':'internal or unsupported'});
-    if(!url){issues.add('Internal PDF link requires manual recreation');continue;}
+    const page=url?undefined:await destinationPage(pdf,item.dest);
+    links.push({bounds,url,page,type:url?'external':page?'internal':'unsupported'});
+    if(!url&&!page){issues.add('PDF link destination is unsupported or invalid');continue;}
     let mapped=false;
     for(const e of elements){
       const [x,y,r,b]=bounds;
@@ -23,7 +36,7 @@ export function annotations(items:Awaited<ReturnType<PDFPageProxy['getAnnotation
       const end=Math.min(n,Math.round((r-e.x)*n/e.w));
       if(end<=start)continue;
       if(!(e.linkRanges||[]).some(link=>start<link.end&&end>link.start)){
-        (e.linkRanges??=[]).push({start,end,url}); mapped=true;
+        (e.linkRanges??=[]).push({start,end,...(url?{url}:{page:page!})}); mapped=true;
       }
     }
     if(!mapped)issues.add('A PDF link has no editable text target');

@@ -8,7 +8,7 @@ const mock=require('./mock.cjs');
 const fixture=require('./pdf-fixture.cjs');
 
 const base='https://studio.invalid';
-const html=fs.readFileSync('dist/ui.html','utf8');
+const html=fs.readFileSync(path.join(process.env.STUDIO_TEST_DIST||'dist','ui.html'),'utf8');
 const browserPath=process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE;
 const optionalLocalPdf=process.env.STUDIO_LOCAL_REGRESSION_PDF;
 
@@ -380,11 +380,146 @@ async function advanced(browser){
   }
 }
 
+async function internalLinks(browser){
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'studio-page-links-'));
+  const pdf=path.join(dir,'links.pdf');
+  const h=await harness(browser,true,true);
+  try{
+    fixture.internalLinks(pdf);
+    await selectFile(h,pdf);
+    await done(h,'importAll');
+    assert.equal(h.records.length,2);
+    const frame=page=>h.model.page.children.find(node=>node.id===h.records[page-1].result.frameId);
+    const hyperlink=(page,text)=>frame(page).children.find(node=>node.characters===text).getRangeHyperlink(0,text.length);
+    for(const [source,text,target] of [[1,'Next page',2],[2,'Previous page',1]]){
+      const link=hyperlink(source,text);
+      assert.equal(link?.type,'NODE');
+      assert.equal(link.value,frame(target).id);
+    }
+    assert.equal(hyperlink(1,'Website').value,'https://example.com/');
+    const verified=h.records[1].result.pageLinks;
+    assert.deepEqual(Array.from(verified,link=>link.state),['verified','verified']);
+    assert.deepEqual(h.outside,[]);
+    const separate=await harness(browser,true,true);
+    try{
+      let discardInternalLinks=true;
+      const createText=separate.model.f.createText;
+      separate.model.f.createText=()=>{
+        const node=createText();
+        let hyperlink=node.hyperlink;
+        Object.defineProperty(node,'hyperlink',{
+          get:()=>hyperlink,
+          set:value=>{if(!discardInternalLinks||value?.type!=='NODE')hyperlink=value;}
+        });
+        const original=node.setRangeHyperlink.bind(node);
+        node.setRangeHyperlink=(a,b,target)=>{
+          if(!discardInternalLinks||target.type!=='NODE')original(a,b,target);
+        };
+        return node;
+      };
+      await selectFile(separate,pdf);
+      for(const number of ['1','2']){
+        await separate.frame.locator('#range').fill(number);
+        await separate.frame.locator('#apply').click();
+        await done(separate);
+        if(number==='1'){
+          assert.equal(separate.records.length,1);
+          assert.ok(separate.records[0].result.warnings.some(w=>w.includes('미가져오기')));
+        }
+      }
+      assert.equal(separate.records.length,2);
+      const first=separate.model.page.children.find(node=>node.id===separate.records[0].result.frameId);
+      const source=first.children.find(node=>node.characters==='Next page');
+      assert.equal(source.getRangeHyperlink(0,9),null);
+      assert.ok(separate.records[1].result.pageLinks.some(link=>link.source===1&&link.state==='failed'));
+      const legacy=JSON.parse(source.getPluginData('pdfPageLinks'));
+      legacy[0].bound=separate.records[1].result.frameId;
+      source.setPluginData('pdfPageLinks',JSON.stringify(legacy));
+      discardInternalLinks=false;
+      await done(separate);
+      assert.equal(source.getRangeHyperlink(0,9).value,separate.records[1].result.frameId);
+      assert.ok(separate.records.at(-1).result.pageLinks.every(link=>link.state==='verified'));
+      assert.equal(separate.model.page.children.length,2);
+    }finally{await separate.page.close();}
+    console.log('PASS · direct forward PDF link and named backward link bind actual mock frame IDs · web link preserved');
+  }finally{
+    await h.page.close();
+    fs.rmSync(dir,{recursive:true,force:true});
+  }
+}
+
+function edits(expected, actual) {
+  const a=Array.from(expected), b=Array.from(actual);
+  const cost=Array.from({length:a.length+1},(_,i)=>[i]);
+  cost[0]=Array.from({length:b.length+1},(_,i)=>i);
+  for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)
+    cost[i][j]=Math.min(cost[i-1][j]+1,cost[i][j-1]+1,cost[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+  let i=a.length,j=b.length,insertedSpaces=0,missingSpaces=0;
+  while(i||j){
+    if(i&&j&&a[i-1]===b[j-1]){i--;j--;}
+    else if(j&&cost[i][j]===cost[i][j-1]+1){if(b[--j]===' ')insertedSpaces++;}
+    else if(i&&cost[i][j]===cost[i-1][j]+1){if(a[--i]===' ')missingSpaces++;}
+    else {if(a[--i]===' ')missingSpaces++;if(b[--j]===' ')insertedSpaces++;}
+  }
+  return {errors:cost[a.length][b.length],length:a.length,insertedSpaces,missingSpaces};
+}
+
+async function ocrBenchmark(browser,destination) {
+  const cases=[
+    ['ocr-desktop-scan.pdf', [null,['한글 스캔 테스트','문서를 불러옵니다.','텍스트를 수정합니다.','OCR TEST 2026']]],
+    ['ocr-fidelity.pdf', JSON.parse(fs.readFileSync('fixtures/ocr-fidelity-truth.json','utf8'))]
+  ];
+  const evidence=[];
+  for(const [pdf,truth] of cases){
+    const h=await harness(browser,true,true);
+    try{
+      await selectFile(h,'fixtures/'+pdf);
+      await h.frame.locator('summary').filter({hasText:'고급 설정'}).click();
+      await h.frame.locator('#ocr').check();
+      const start=performance.now();
+      await done(h,'importAll');
+      const wallMs=Math.round(performance.now()-start);
+      assert.equal(h.records.length,truth.length);
+      const gettingReport=h.page.waitForEvent('download');
+      await h.frame.locator('#json').click();
+      const report=JSON.parse(fs.readFileSync(await (await gettingReport).path(),'utf8'));
+      for(const record of h.records){
+        const {plan,result}=record;
+        assert.equal(plan.ocrError,undefined);
+        assert.equal(result.actual,result.expected);
+        const frame=h.model.page.children.find(node=>node.id===result.frameId);
+        const lines=plan.elements.filter(e=>e.confidence!==undefined).map(e=>{
+          const node=frame.children.find(n=>n.getPluginData('elementId')===e.id);
+          assert.equal(node.characters,e.text);
+          assert.equal(node.visible,false);
+          return {native:e.ocrLayout?.rawText,raw:e.ocrLayout?.tsvText??e.text,plan:e.text,characters:node.characters,confidence:e.confidence,
+            box:[e.x,e.y,e.w,e.h],node:[node.x,node.y,node.width,node.height],
+            size:node.fontSize,font:node.fontName,spacing:node.letterSpacing.value,review:e.ocrLayout?.reviewSpacing};
+        });
+        assert.ok(lines.length);
+        assert.equal(plan.elements.filter(e=>e.kind==='image').length,1);
+        const expected=truth[plan.number-1], actual=lines.map(line=>line.characters);
+        const score=expected&&{withSpaces:edits(expected.join('\n'),actual.join('\n')),
+          withoutSpaces:edits(expected.join('\n').replace(/ /g,''),actual.join('\n').replace(/ /g,'')),
+          exactLines:expected.filter((line,i)=>line===actual[i]).length,totalLines:expected.length};
+        evidence.push({pdf,page:plan.number,lines,score,expectedLayers:result.expected,actualLayers:result.actual,
+          analysisMs:report.results.find(r=>r.page===plan.number&&r.mode===record.mode)?.analysisMs,
+          mainMs:result.ms,documentWallMs:wallMs,geometryWarnings:result.warnings.filter(w=>w.startsWith('Geometry deviation'))});
+      }
+      assert.deepEqual(h.outside,[]);
+    }finally{await h.page.close();}
+  }
+  fs.writeFileSync(destination,JSON.stringify({browser:browser.version(),evidence},null,2));
+}
+
 (async()=>{
   const browser=await chromium.launch({executablePath:browserPath,headless:true,
     args:['--js-flags=--liftoff-only --no-wasm-tier-up --wasm-num-compilation-tasks=1']});
   try{
     console.log('Chromium '+browser.version());
+    await internalLinks(browser);
+    if(process.env.STUDIO_LINKS_ONLY)return;
+    if(process.env.STUDIO_OCR_BENCHMARK)return await ocrBenchmark(browser,process.env.STUDIO_OCR_BENCHMARK);
     await advanced(browser);
     if(process.env.STUDIO_ADVANCED_ONLY)return;
     await labelFidelity(browser);

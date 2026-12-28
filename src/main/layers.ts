@@ -32,9 +32,16 @@ namespace Studio {
       const description=`${e.font||'?'} ${e.style||''} → ${f.font.family} ${f.font.style}`;
       if(!result.substitutions.includes(description))result.substitutions.push(description);
     }
-    if(e.url||e.linkRanges?.length){
+    const ranges=e.linkRanges??(e.url?[{start:0,end:n.characters.length,url:e.url}]:[]);
+    const jumps=ranges.filter((range):range is {start:number;end:number;page:number}=>
+      'page' in range&&Number.isSafeInteger(range.page)&&range.page>0&&
+      Number.isInteger(range.start)&&Number.isInteger(range.end)&&range.start>=0&&
+      range.end<=n.characters.length&&range.start<range.end);
+    if(jumps.length)n.setPluginData('pdfPageLinks',JSON.stringify(jumps));
+    if(ranges.length){
       try{
-        for(const r of e.linkRanges||[{start:0,end:n.characters.length,url:e.url!}]){
+        for(const r of ranges){
+          if(!('url' in r))continue;
           if(/^https?:\/\//i.test(r.url))n.setRangeHyperlink(r.start,r.end,{type:'URL',value:r.url});
           else result.warnings.push(e.id+': unsupported link');
         }
@@ -42,6 +49,16 @@ namespace Studio {
       }catch(error){result.warnings.push(e.id+': link '+String(error));}
     }
     const target=e.w*o.scale;
+    if(e.ocrLayout&&target>0&&n.width>0){
+      // Use metrics of the loaded Figma font. The OCR height describes ink, not an em.
+      const factor=Math.max(.78,Math.min(1.18,target/n.width));
+      n.fontSize=Math.max(1,size*factor);
+      n.lineHeight={unit:'PIXELS',value:Math.max(1,e.h*o.scale)};
+      const count=Array.from(n.characters).length;
+      if(count>1&&n.width>target){
+        n.letterSpacing={unit:'PIXELS',value:Math.max(-n.fontSize*.035,(target-n.width)/(count-1))};
+      }
+    }
     if(e.layout&&target>0){
       const count=Array.from(n.characters).length;
       const box=e.layout.boxWidth;

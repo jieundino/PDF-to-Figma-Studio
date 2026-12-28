@@ -68,6 +68,13 @@ namespace Studio {
       try{
         const result=await processPage(active.documentId,m.plan,m.mode,active.options,position,cancelled,
           progress=>send({...envelope,type:'progress',result:progress,pageId:m.pageId}));
+        if(m.mode==='editable'&&!active.options.validateOnly&&!cancelled()){
+          await connectPageLinks(active.page,active.documentId,result,active.positions,cancelled);
+          const expectedLinks=m.plan.elements.reduce((total,e)=>
+            total+(e.linkRanges?.filter(range=>'page' in range).length??0),0);
+          const recorded=result.pageLinks?.filter(link=>link.source===m.plan.number).length??0;
+          if(expectedLinks>recorded)result.warnings.push(`PDF 내부 링크 ${expectedLinks-recorded}개에 적용할 텍스트를 찾지 못했습니다.`);
+        }
         let png:string|undefined;
         if(active.options.visual&&result.frameId&&m.mode==='editable'&&!cancelled()){
           try{

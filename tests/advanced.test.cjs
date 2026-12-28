@@ -36,3 +36,17 @@ test('cross-version upgrade protects a frame containing a changed user layer',as
   assert.equal(m.page.children.length,1);
   assert.equal(m.page.children[0].children[0].characters,'User edit');
 });
+
+test('v0.4.1 stages an OCR-only revision and keeps a manually edited OCR frame',async()=>{
+  const oldPlan={...plan,identityVersion:'pdfjs-5.4.624-plan-3-ocr-1'};
+  const revised={...newPlan,identityVersion:'pdfjs-5.4.624-plan-3-ocr-2'};
+  for(const edited of [false,true]){
+    const m=mock();
+    const old=await run(m,oldPlan);
+    if(edited)m.page.children[0].children[0].characters='Checked OCR';
+    const next=await run(m,revised,{...options,upgrade:true});
+    assert.equal(m.page.children.length,1);
+    assert.equal(next.frameId===old.frameId,edited);
+    assert.equal(m.page.children[0].children[0].characters,edited?'Checked OCR':'New layout');
+  }
+});

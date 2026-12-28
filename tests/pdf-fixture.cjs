@@ -32,4 +32,18 @@ function large(file){
     stream('0.1 0.3 0.6 rg 20 20 100 40 re f'),stream(Buffer.alloc(33*1024*1024))
   ]);
 }
-module.exports={gradient,large};
+function internalLinks(file){
+  const page=(contents,annots)=>`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 250 120]
+    /Resources << /Font << /F 7 0 R >> >> /Contents ${contents} 0 R /Annots [${annots}] >>`;
+  writePdf(file,[
+    '<< /Type /Catalog /Pages 2 0 R /Names << /Dests << /Names [(back) [3 0 R /Fit]] >> >> >>',
+    '<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>',page(5,'8 0 R 10 0 R'),page(6,'9 0 R'),
+    stream('BT /F 18 Tf 20 80 Td (Next page) Tj 0 -40 Td (Website) Tj ET'),
+    stream('BT /F 18 Tf 20 80 Td (Previous page) Tj ET'),
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+    '<< /Type /Annot /Subtype /Link /Rect [19 76 130 99] /Dest [4 0 R /Fit] >>',
+    '<< /Type /Annot /Subtype /Link /Rect [19 76 170 99] /A << /S /GoTo /D (back) >> >>',
+    '<< /Type /Annot /Subtype /Link /Rect [19 36 125 59] /A << /S /URI /URI (https://example.com/) >> >>'
+  ]);
+}
+module.exports={gradient,large,internalLinks};

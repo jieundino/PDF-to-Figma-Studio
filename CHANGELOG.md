@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.4.3 · Verify internal page links
+
+- Read internal hyperlinks back from the Figma text range before marking them verified. Retry old bindings with no persisted link and preserve explicitly edited links.
+- Export the plugin version and per-link verification state in the JSON report.
+
+## 0.4.2 · PDF page links
+
+- Restore explicit and named PDF page destinations on editable text as native Figma frame links. Resolve forward links when the destination arrives, including in a later import on the same Figma page.
+- Keep existing web hyperlinks and report PDF link annotations without matching editable text.
+
+## 0.4.1 · Korean OCR Fidelity
+
+- Reconcile Korean-only OCR lines with Tesseract's native line output after checking confidence and character identity. Preserve original TSV spacing for uncertain lines and preserve mixed-script and code-like lines.
+- Use OCR line bounds and actual loaded-font width for fitting, with bounded font sizing and no positive tracking. Keep geometry warnings and existing editable-layer and scan-image behavior.
+- Add a separate OCR plan revision so staged upgrades can preserve or replace older OCR frames under the existing user-edit and rollback policy.
+- Add a low-resolution scan fixture, a Korean spacing and layout regression test, and a reproducible before/after OCR benchmark.
+
 ## 0.4.0 · Advanced document support
 
 - Optional offline Korean and English OCR for scanned pages, keeping the scan visible and the recognized text editable and hidden by default.

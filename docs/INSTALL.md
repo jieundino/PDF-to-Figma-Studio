@@ -1,10 +1,14 @@
-# Install PDF to Figma Studio 0.4.0
+# Install PDF to Figma Studio 0.4.3
 
 1. Download the plugin-only ZIP and verify its SHA-256 against `SHA256SUMS.txt`.
 2. Extract all files to one folder. Open a Design file in Figma Desktop.
 3. Select **Plugins → Development → Import plugin from manifest** and choose the extracted `manifest.json`.
 4. Run **PDF to Figma Studio** from the Development menu, open the synthetic sample PDF and try **Both** for page 1.
 
-On PowerShell use `Get-FileHash -Algorithm SHA256 PDF-to-Figma-Studio_v0.4.0_plugin-only.zip`. On macOS or Linux use `shasum -a 256 PDF-to-Figma-Studio_v0.4.0_plugin-only.zip`.
+On PowerShell use `Get-FileHash -Algorithm SHA256 PDF-to-Figma-Studio_v0.4.3_plugin-only.zip`. On macOS or Linux use `shasum -a 256 PDF-to-Figma-Studio_v0.4.3_plugin-only.zip`.
 
 ZIP을 모두 푼 뒤 Figma Desktop의 개발 플러그인 가져오기 메뉴에서 `manifest.json`을 선택합니다. 합성 샘플의 1페이지부터 확인할 수 있습니다. OCR은 고급 설정에서 선택하고, 결과 텍스트는 레이어 패널에서 표시할 수 있습니다.
+
+PDF 페이지 이동 링크는 같은 Figma 캔버스 페이지에 생성한 편집용 프레임을 대상으로 연결됩니다. 이전 버전에서 가져온 PDF를 갱신할 때는 원본 문서를 다시 열고 **검증 후 이전 버전의 수정되지 않은 편집 프레임 교체**를 켜세요. 기존 편집 내용은 교체 정책에 따라 보호됩니다.
+
+v0.4.2로 같은 PDF를 이미 가져왔다면 기존 Figma 페이지에서 원본 PDF를 다시 열고 **전체 가져오기**를 실행하세요. 같은 변환 계획의 프레임을 재사용하며 내부 링크를 다시 확인합니다. JSON 보고서의 마지막 편집용 페이지 결과에 `pageLinks`와 실제 적용 상태가 기록됩니다.

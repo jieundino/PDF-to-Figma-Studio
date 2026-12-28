@@ -313,7 +313,7 @@ function download(parts:BlobPart[],name:string,type:string){
   link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function report(){
-  return {schema:1,document:doc&&{
+  return {schema:1,pluginVersion:document.querySelector('.build')?.textContent,document:doc&&{
     filename:doc.filename,documentId:doc.documentId,bytes:doc.bytes,engine:doc.engine,pageCount:doc.pages.length,
     worker:doc.worker,workerNote:doc.workerNote
   },results:[...results.values()],note:'구조 검증과 PNG 비교는 별도 지표입니다. NOT_RUN은 비교를 실행하지 않은 상태입니다.'};

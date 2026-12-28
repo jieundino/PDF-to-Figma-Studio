@@ -124,7 +124,7 @@ async function openPdf(file:File,signal?:AbortSignal,onPage?:(n:number,total:num
             const graphics=await readGraphics(page,ops,m,bounds,config,signal);
             const runs=textElements(page,text,graphics.paint,m,bounds,graphics.warnings,graphics.issues,graphics.elements);
             plan.elements=[...graphics.elements,...runs].sort((a,b)=>a.order-b.order).map(item=>item.element);
-            plan.links=annotations(ann,m,plan.elements,graphics.issues);
+            plan.links=await annotations(doc,ann,m,plan.elements,graphics.issues);
             const imageArea=plan.elements.filter(e=>e.kind==='image').reduce((area,e)=>area+e.w*e.h,0);
             if(!plan.elements.some(e=>e.kind==='text')&&imageArea>=0.62*v.width*v.height){
               if(ocr){
@@ -132,13 +132,19 @@ async function openPdf(file:File,signal?:AbortSignal,onPage?:(n:number,total:num
                   const image=await render(page,'ocr',signal);
                   const lines=await localOcr.recognize(image,v.width,v.height,renderScale(v.width,v.height,'ocr'),signal);
                   if(lines.length){
-                    plan.identityVersion=engineIdentity+'-ocr-1';
+                    plan.identityVersion=engineIdentity+'-ocr-2';
                     plan.elements.push(...lines);
                     graphics.warnings.add('OCR '+lines.length+'줄 · 기본 숨김 · 정확도를 확인하세요.');
+                    const removed=lines.reduce((sum,line)=>sum+(line.ocrLayout?.spacesRemoved??0),0);
+                    const review=lines.filter(line=>line.ocrLayout?.reviewSpacing).length;
+                    if(removed)graphics.warnings.add('OCR 한글 공백 '+removed+'개 보정 · 원시 텍스트는 선택 페이지 JSON 백업에 포함됩니다.');
+                    if(review)graphics.warnings.add('OCR '+review+'줄은 공백 판단이 불확실해 원시 간격을 유지했습니다. 수동으로 확인하세요.');
                   }else plan.ocrError='OCR에서 검토 가능한 텍스트를 찾지 못했습니다.';
                 }catch(error){signal?.throwIfAborted();plan.ocrError='로컬 OCR을 실행할 수 없습니다. '+String(error);}
               }else graphics.warnings.add('스캔 추정 페이지입니다. 고급 설정에서 한국어·영어 OCR을 켤 수 있습니다.');
             }
+            if(plan.elements.some(e=>e.linkRanges?.some(range=>'page' in range)))
+              plan.identityVersion=plan.identityVersion?.replace(engineIdentity,'pdfjs-5.4.624-plan-4');
             plan.warnings=[...graphics.warnings];
             plan.unsupported=[...graphics.issues];
           }

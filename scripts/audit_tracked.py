@@ -8,6 +8,7 @@ PUBLIC_PDFS = {
     "corrupt.pdf", "encrypted-empty-user-password.pdf", "encrypted.pdf",
     "fidelity-6.pdf", "korean-cmap.pdf", "ocr-scan.pdf", "one-page.pdf",
     "recovery-19.pdf", "scan.pdf", "synthetic-mixed.pdf",
+    "ocr-desktop-scan.pdf", "ocr-fidelity.pdf",
 }
 PRIVATE_PREFIXES = {"dist", "release", "node_modules", ".private", "local-fixtures", "test-results"}
 PRIVATE_NAMES = {"portfolio-" + "generic.json", "portfolio-" + "legacy.json"}

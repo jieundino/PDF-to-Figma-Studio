@@ -6,7 +6,7 @@ Convert a PDF into editable text, images and vectors in Figma Design. It started
 
 ## Install and use
 
-1. Extract the [v0.4.0 plugin-only ZIP](https://github.com/jieundino/PDF-to-Figma-Studio/releases/download/v0.4.0/PDF-to-Figma-Studio_v0.4.0_plugin-only.zip) to a folder. In Figma Desktop, open a Figma Design file.
+1. Extract the [latest plugin-only ZIP](https://github.com/jieundino/PDF-to-Figma-Studio/releases/latest) to a folder. In Figma Desktop, open a Figma Design file.
 2. Open **Plugins → Development → Import plugin from manifest**. Select the extracted `manifest.json` and run **PDF to Figma Studio** from the Development menu.
 3. Drop in a PDF, select pages, and choose **Editable**, **Reference**, or **Both**. Reopen the same file and settings to resume a managed import. Start with the [synthetic sample](fixtures/synthetic-mixed.pdf).
 4. Enable Korean/English OCR in advanced settings for scanned pages if needed. Recognized text is editable and hidden by default to preserve the appearance of the scan.

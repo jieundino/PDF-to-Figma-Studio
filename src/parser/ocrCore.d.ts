@@ -5,6 +5,7 @@ declare module 'tesseract.js-core/tesseract-core-lstm.js' {
     SetImageFile(orientation:number,angle:number):number;
     Recognize(monitor:null):number;
     GetTSVText(page:number):string;
+    GetUTF8Text():string;
     Clear():void;
     End():void;
   }

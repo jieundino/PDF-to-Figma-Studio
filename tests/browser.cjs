@@ -448,6 +448,32 @@ async function internalLinks(browser){
   }
 }
 
+async function outlinedText(browser){
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'studio-outline-'));
+  const pdf=path.join(dir,'outlined.pdf');
+  const h=await harness(browser,true,true);
+  try{
+    fixture.outlinedText(pdf);
+    await selectFile(h,pdf);
+    await done(h);
+    const {plan,result}=h.records.at(-1);
+    const find=text=>plan.elements.find(e=>e.text===text);
+    assert.equal(find('AAA').color,'#3366cc');
+    assert.equal(find('AAA').hiddenText,undefined);
+    assert.equal(find('AA').hiddenText,true);
+    assert.equal(find('B').hiddenText,undefined);
+    assert.equal(plan.elements.filter(e=>e.kind==='vector').length,1);
+    assert.equal(plan.elements.find(e=>e.kind==='vector').shape,'rectangle');
+    assert.equal(result.actual,result.expected);
+    const frame=h.model.page.children.find(node=>node.id===result.frameId);
+    assert.equal(frame.children.find(node=>node.characters==='AA').visible,false);
+    console.log('PASS · Figma-style Type 3 text uses matched outline color · unmatched text hidden · decoration and painted Type 3 preserved');
+  }finally{
+    await h.page.close();
+    fs.rmSync(dir,{recursive:true,force:true});
+  }
+}
+
 function edits(expected, actual) {
   const a=Array.from(expected), b=Array.from(actual);
   const cost=Array.from({length:a.length+1},(_,i)=>[i]);
@@ -517,6 +543,26 @@ async function ocrBenchmark(browser,destination) {
     args:['--js-flags=--liftoff-only --no-wasm-tier-up --wasm-num-compilation-tasks=1']});
   try{
     console.log('Chromium '+browser.version());
+    if(process.env.STUDIO_LOCAL_OUTLINE_PDF){
+      const h=await harness(browser,true,true);
+      try{
+        await selectFile(h,process.env.STUDIO_LOCAL_OUTLINE_PDF);
+        await done(h,'importAll');
+        const evidence=h.records.map(({plan,result})=>({
+          page:plan.number,actual:result.actual,expected:plan.elements.length,
+          text:plan.elements.filter(e=>e.kind==='text').length,
+          hidden:plan.elements.filter(e=>e.hiddenText).length,
+          vectors:plan.elements.filter(e=>e.kind==='vector').length,
+          outline:plan.warnings.find(w=>w.startsWith('Type 3 윤곽선'))
+        }));
+        assert.deepEqual(h.outside,[]);
+        assert.ok(evidence.every(row=>row.actual===row.expected));
+        console.log(JSON.stringify(evidence));
+      }finally{await h.page.close();}
+      return;
+    }
+    await outlinedText(browser);
+    if(process.env.STUDIO_OUTLINES_ONLY)return;
     await internalLinks(browser);
     if(process.env.STUDIO_LINKS_ONLY)return;
     if(process.env.STUDIO_OCR_BENCHMARK)return await ocrBenchmark(browser,process.env.STUDIO_OCR_BENCHMARK);

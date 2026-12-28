@@ -1,5 +1,5 @@
 const fs=require('node:fs');
-function writePdf(file,objects){
+function writePdf(file,objects,info){
   const data=[Buffer.from('%PDF-1.7\n')];
   let at=data[0].length;
   const offsets=[];
@@ -10,7 +10,8 @@ function writePdf(file,objects){
     data.push(...parts);
   }
   const xref='xref\n0 '+(offsets.length+1)+'\n0000000000 65535 f \n'+offsets.map(v=>String(v).padStart(10,'0')+' 00000 n \n').join('');
-  data.push(Buffer.from(xref+'trailer\n<< /Size '+(offsets.length+1)+' /Root 1 0 R >>\nstartxref\n'+at+'\n%%EOF\n'));
+  data.push(Buffer.from(xref+'trailer\n<< /Size '+(offsets.length+1)+' /Root 1 0 R'+
+    (info?' /Info '+info+' 0 R':'')+' >>\nstartxref\n'+at+'\n%%EOF\n'));
   const fd=fs.openSync(file,'w');
   try{for(const part of data)fs.writeFileSync(fd,part);}finally{fs.closeSync(fd);}
 }
@@ -46,4 +47,19 @@ function internalLinks(file){
     '<< /Type /Annot /Subtype /Link /Rect [19 36 125 59] /A << /S /URI /URI (https://example.com/) >> >>'
   ]);
 }
-module.exports={gradient,large,internalLinks};
+function outlinedText(file){
+  writePdf(file,[
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 250 120] /Resources << /Font << /F 5 0 R /P 8 0 R >> >> /Contents 4 0 R >>',
+    stream('0.2 0.4 0.8 rg 20 50 m 25 65 l 30 50 l h 32 50 m 37 65 l 42 50 l h 44 50 m 49 65 l 55 50 l h f\n'+
+      '0.2 0.4 0.8 rg 20 40 36 1 re f\n0 g BT /F 20 Tf 20 50 Td (AAA) Tj 0 38 Td (AA) Tj ET\n'+
+      'BT /P 20 Tf 100 50 Td (B) Tj ET'),
+    '<< /Type /Font /Subtype /Type3 /FontBBox [0 -200 600 800] /FontMatrix [.001 0 0 .001 0 0] /CharProcs << /A 6 0 R >> /Encoding << /Type /Encoding /Differences [65 /A] >> /FirstChar 65 /LastChar 65 /Widths [600] /Resources << >> >>',
+    stream('600 0 0 0 560 760 d1'),
+    '<< /Producer (Figma) >>',
+    '<< /Type /Font /Subtype /Type3 /FontBBox [0 -200 600 800] /FontMatrix [.001 0 0 .001 0 0] /CharProcs << /B 9 0 R >> /Encoding << /Type /Encoding /Differences [66 /B] >> /FirstChar 66 /LastChar 66 /Widths [600] /Resources << >> >>',
+    stream('600 0 0 0 560 760 d1 0 0 560 760 re f')
+  ],7);
+}
+module.exports={gradient,large,internalLinks,outlinedText};

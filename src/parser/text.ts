@@ -1,10 +1,12 @@
 import type { PDFPageProxy } from 'pdfjs-dist';
 import { type Bounds, type Matrix, compose, contains, intersect, transformBounds } from './geometry';
 import type { IndexedElement, PaintRun } from './graphics';
+import { isMetricOnlyType3 } from './outlineText';
 
 type Text = Awaited<ReturnType<PDFPageProxy['getTextContent']>>;
 type Item = Extract<Text['items'][number], {str:string}>;
-type SourceFont = {name?:string;fallbackName?:string;bold?:boolean;italic?:boolean;isType3Font?:boolean};
+type SourceFont = {name?:string;fallbackName?:string;bold?:boolean;italic?:boolean;isType3Font?:boolean;
+  charProcOperatorList?:Record<string,{fnArray:number[]}>;metricOnly?:boolean};
 type PlacedText = IndexedElement & { baseline:[number,number]; unit:[number,number]; fontSize:number; item:Item; painted:boolean; };
 const unicodeKey=(s:string)=>s.normalize('NFKC').replace(/[\s\u200b-\u200f\ufeff]/gu,'');
 
@@ -25,7 +27,7 @@ function merge(previous:PlacedText,current:PlacedText) {
   const along=dx*ux+dy*uy, apart=Math.abs(dx*uy-dy*ux);
   const gap=along-a.w;
   if(!previous.painted||!current.painted||current.order<previous.order||previous.item.hasEOL||
-    a.font!==b.font||a.style!==b.style||a.color!==b.color||a.opacity!==b.opacity||
+    a.font!==b.font||a.style!==b.style||a.color!==b.color||a.opacity!==b.opacity||a.hiddenText!==b.hiddenText||
     a.angle!==b.angle||previous.item.dir!=='ltr'||current.item.dir!=='ltr'||
     Math.abs(previous.fontSize-current.fontSize)>0.12||apart>0.35||
     gap < -previous.fontSize*0.22||gap>previous.fontSize*(/mono|courier|consolas/i.test(a.font||'')?0.36:0.48)) return false;
@@ -67,7 +69,11 @@ export function textElements(page:PDFPageProxy,text:Text,paint:PaintRun[],v:Matr
     // PDF.js inserts standalone spaces for inter-column advances. They are geometry, not glyphs.
     if(!key)continue;
     if(!fonts.has(item.fontName)){
-      try{fonts.set(item.fontName,page.commonObjs.get(item.fontName));}catch{fonts.set(item.fontName,{});}
+      try{
+        const source:SourceFont=page.commonObjs.get(item.fontName);
+        fonts.set(item.fontName,{name:source.name,fallbackName:source.fallbackName,bold:source.bold,
+          italic:source.italic,isType3Font:source.isType3Font,metricOnly:isMetricOnlyType3(source)});
+      }catch{fonts.set(item.fontName,{});}
     }
     const font=fonts.get(item.fontName);
     const style=text.styles[item.fontName];
@@ -113,7 +119,8 @@ export function textElements(page:PDFPageProxy,text:Text,paint:PaintRun[],v:Matr
     const current:PlacedText={
       order,painted,item,baseline:[x,y],unit,fontSize:size,
       element:{id:'t'+i,kind:'text',x:px,y:py,w:width,h:lineHeight,text:item.str,font:family,style:weight,size,
-        angle,opacity:run?.opacity??1,color:run?.color==='pattern'?undefined:run?.color,layout:{baseline:[x,y],ascent,descent}}
+        angle,opacity:run?.opacity??1,color:run?.color==='pattern'?undefined:run?.color,layout:{baseline:[x,y],ascent,descent},
+        hiddenText:font?.metricOnly||undefined}
     };
     const previous=runs.at(-1);
     if(previous&&!graphicOrders.some(n=>previous.order<n&&n<order)&&merge(previous,current))continue;

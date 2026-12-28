@@ -7,6 +7,7 @@ import { readGraphics } from './graphics';
 import { canvasSized, png } from './images';
 import { digestFile,LocalRanges,rangeThreshold } from './localRanges';
 import { LocalOcr } from './ocr';
+import { recoverOutlinedType3 } from './outlineText';
 import { textElements } from './text';
 import { offlineResources, openWorker } from './workerAdapter';
 
@@ -123,7 +124,14 @@ async function openPdf(file:File,signal?:AbortSignal,onPage?:(n:number,total:num
             ]);
             const graphics=await readGraphics(page,ops,m,bounds,config,signal);
             const runs=textElements(page,text,graphics.paint,m,bounds,graphics.warnings,graphics.issues,graphics.elements);
-            plan.elements=[...graphics.elements,...runs].sort((a,b)=>a.order-b.order).map(item=>item.element);
+            const outlined=recoverOutlinedType3(runs,graphics.elements,/^Figma\b/i.test(String(
+              (meta?.info as {Producer?:string}|undefined)?.Producer??'')));
+            if(outlined.recovered||outlined.hidden){
+              plan.identityVersion='pdfjs-5.4.624-plan-5';
+              graphics.warnings.add(`Type 3 윤곽선 텍스트 ${outlined.recovered}개 편집용으로 복원 · ${outlined.hidden}개는 원본 윤곽선 유지 및 보조 텍스트 숨김`);
+            }
+            plan.elements=[...graphics.elements.filter(item=>!outlined.removed.has(item)),...runs]
+              .sort((a,b)=>a.order-b.order).map(item=>item.element);
             plan.links=await annotations(doc,ann,m,plan.elements,graphics.issues);
             const imageArea=plan.elements.filter(e=>e.kind==='image').reduce((area,e)=>area+e.w*e.h,0);
             if(!plan.elements.some(e=>e.kind==='text')&&imageArea>=0.62*v.width*v.height){

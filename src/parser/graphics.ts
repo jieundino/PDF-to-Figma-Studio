@@ -8,7 +8,7 @@ export interface PaintRun {
   index:number; font:string; unicode:string; color:string; opacity:number; mode:number;
   clips:Graphics['clips']; complex:boolean;
 }
-export interface IndexedElement { order:number; element:Studio.Element; }
+export interface IndexedElement { order:number; element:Studio.Element; outlinePaint?:{color:string;opacity:number}; }
 type PdfObjects = PDFPageProxy['objs'];
 type Operators = Awaited<ReturnType<PDFPageProxy['getOperatorList']>>;
 type Arguments = any[];
@@ -138,7 +138,18 @@ export async function readGraphics(page:PDFPageProxy, operators:Operators, viewp
         const [paintOp,[commands],minMax]=args;
         try{
           if(commands && minMax){
-            if(!hidden&&!groups.includes(true))emit(i,vectorElement(i,paintOp,commands,minMax,state,bounds,issues,warnings));
+            if(!hidden&&!groups.includes(true)){
+              const element=vectorElement(i,paintOp,commands,minMax,state,bounds,issues,warnings);
+              if(element){
+                const fillOnly=paintOp===OPS.fill||paintOp===OPS.eoFill;
+                // Figma wraps the outline pass in transparency state. The page keeps
+                // its transparency warning even when a corresponding text row is restored.
+                const outlinePaint=fillOnly&&!element.shape&&!element.vectorOffset&&
+                  /^#[0-9a-f]{6}$/i.test(state.fill)&&state.fillAlpha>0?
+                  {color:state.fill,opacity:state.fillAlpha}:undefined;
+                elements.push({order:i,element,outlinePaint});
+              }
+            }
             if(nextClip){
               const path=pathData(commands,state.matrix);
               state.clips=[...state.clips,{path:path.d,rectangle:path.rectangle,rule:nextClip,bounds:transformBounds(state.matrix,minMax)}];

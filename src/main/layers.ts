@@ -123,7 +123,7 @@ namespace Studio {
       n.x=n.type==='TEXT'&&e.layout?.center!==undefined?e.layout.center*s-n.width/2:e.x*s;
       n.y=e.y*s;
       n.opacity=e.opacity??1;
-      if(e.confidence!==undefined)n.visible=false;
+      if(e.confidence!==undefined||e.hiddenText)n.visible=false;
       n.setPluginData('elementId',e.id);
       n.setPluginData('signatureVersion','2');
       n.setPluginData('signature',signature(n));

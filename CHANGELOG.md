@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.4 · Figma PDF round-trip text
+
+- Detect metric-only Type 3 glyph programs. When a Figma-exported PDF has an unambiguous matching filled outline, replace it with editable text using the original outline color and stacking order.
+- Keep unmatched outlines visible and their searchable text hidden by default to avoid duplicate black overlays.
+- Add regression coverage for matched and unmatched outlines, ordinary painted Type 3 text, and nearby decorations.
+
 ## 0.4.3 · Verify internal page links
 
 - Read internal hyperlinks back from the Figma text range before marking them verified. Retry old bindings with no persisted link and preserve explicitly edited links.

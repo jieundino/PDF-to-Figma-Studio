@@ -474,6 +474,34 @@ async function outlinedText(browser){
   }
 }
 
+async function pageBackground(browser){
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'studio-background-'));
+  const pdf=path.join(dir,'background.pdf');
+  const h=await harness(browser,true,true);
+  try{
+    fixture.pageBackground(pdf);
+    await selectFile(h,pdf);
+    await done(h,'importAll');
+    const [color,white]=h.records;
+    assert.equal(color.plan.background,'#3366cc');
+    assert.equal(white.plan.background,'#ffffff');
+    assert.equal(color.plan.elements.length,2);
+    assert.equal(color.plan.elements[1].w,200);
+    assert.equal(white.plan.elements.length,1);
+    assert.equal(white.plan.elements[0].fillOpacity,.5);
+    const colorFrame=h.model.page.children.find(node=>node.id===color.result.frameId);
+    assert.equal(colorFrame.fills[0].color.b,.8);
+    colorFrame.fills=[{type:'SOLID',color:{r:1,g:0,b:0}}];
+    await done(h,'importAll');
+    assert.equal(colorFrame.fills[0].color.r,1);
+    assert.equal(h.model.page.children.length,2);
+    console.log('PASS · colored and white frame backgrounds collapsed · overlays and manually changed frame fill preserved');
+  }finally{
+    await h.page.close();
+    fs.rmSync(dir,{recursive:true,force:true});
+  }
+}
+
 function edits(expected, actual) {
   const a=Array.from(expected), b=Array.from(actual);
   const cost=Array.from({length:a.length+1},(_,i)=>[i]);
@@ -543,24 +571,38 @@ async function ocrBenchmark(browser,destination) {
     args:['--js-flags=--liftoff-only --no-wasm-tier-up --wasm-num-compilation-tasks=1']});
   try{
     console.log('Chromium '+browser.version());
+    if(process.env.STUDIO_BACKGROUNDS_ONLY)return await pageBackground(browser);
     if(process.env.STUDIO_LOCAL_OUTLINE_PDF){
       const h=await harness(browser,true,true);
       try{
         await selectFile(h,process.env.STUDIO_LOCAL_OUTLINE_PDF);
+        if(process.env.STUDIO_LOCAL_TYPOGRAPHY_PDF){
+          await h.frame.locator('summary').filter({hasText:'고급 설정'}).click();
+          await h.frame.locator('#typographyPdf').setInputFiles(process.env.STUDIO_LOCAL_TYPOGRAPHY_PDF);
+          await h.wait(/원본 PDF 글꼴 복원 준비 완료/);
+        }
         await done(h,'importAll');
         const evidence=h.records.map(({plan,result})=>({
           page:plan.number,actual:result.actual,expected:plan.elements.length,
           text:plan.elements.filter(e=>e.kind==='text').length,
           hidden:plan.elements.filter(e=>e.hiddenText).length,
           vectors:plan.elements.filter(e=>e.kind==='vector').length,
+          background:plan.background,
+          typography:plan.warnings.find(w=>w.startsWith('원본 PDF 글꼴·굵기 복원')),
+          styles:[...new Set(plan.elements.filter(e=>e.font==='Pretendard').map(e=>e.style))],
           outline:plan.warnings.find(w=>w.startsWith('Type 3 윤곽선'))
         }));
         assert.deepEqual(h.outside,[]);
         assert.ok(evidence.every(row=>row.actual===row.expected));
+        if(process.env.STUDIO_LOCAL_TYPOGRAPHY_PDF){
+          assert.ok(evidence.some(row=>row.styles.includes('Extra Bold')));
+          assert.ok(evidence.some(row=>row.styles.includes('Medium')));
+        }
         console.log(JSON.stringify(evidence));
       }finally{await h.page.close();}
       return;
     }
+    await pageBackground(browser);
     await outlinedText(browser);
     if(process.env.STUDIO_OUTLINES_ONLY)return;
     await internalLinks(browser);

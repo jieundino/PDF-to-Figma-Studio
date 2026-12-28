@@ -8,6 +8,7 @@ import { canvasSized, png } from './images';
 import { digestFile,LocalRanges,rangeThreshold } from './localRanges';
 import { LocalOcr } from './ocr';
 import { recoverOutlinedType3 } from './outlineText';
+import { foldPageBackground } from './pageBackground';
 import { textElements } from './text';
 import { offlineResources, openWorker } from './workerAdapter';
 
@@ -124,14 +125,17 @@ async function openPdf(file:File,signal?:AbortSignal,onPage?:(n:number,total:num
             ]);
             const graphics=await readGraphics(page,ops,m,bounds,config,signal);
             const runs=textElements(page,text,graphics.paint,m,bounds,graphics.warnings,graphics.issues,graphics.elements);
+            const outlineTextIds=runs.filter(run=>run.element.hiddenText).map(run=>run.element.id);
             const outlined=recoverOutlinedType3(runs,graphics.elements,/^Figma\b/i.test(String(
               (meta?.info as {Producer?:string}|undefined)?.Producer??'')));
             if(outlined.recovered||outlined.hidden){
+              plan.outlineTextIds=outlineTextIds;
               plan.identityVersion='pdfjs-5.4.624-plan-5';
               graphics.warnings.add(`Type 3 윤곽선 텍스트 ${outlined.recovered}개 편집용으로 복원 · ${outlined.hidden}개는 원본 윤곽선 유지 및 보조 텍스트 숨김`);
             }
-            plan.elements=[...graphics.elements.filter(item=>!outlined.removed.has(item)),...runs]
-              .sort((a,b)=>a.order-b.order).map(item=>item.element);
+            const ordered=[...graphics.elements.filter(item=>!outlined.removed.has(item)),...runs].sort((a,b)=>a.order-b.order);
+            const background=foldPageBackground(ordered,v.width,v.height);
+            plan.elements=ordered.slice(background.count).map(item=>item.element);
             plan.links=await annotations(doc,ann,m,plan.elements,graphics.issues);
             const imageArea=plan.elements.filter(e=>e.kind==='image').reduce((area,e)=>area+e.w*e.h,0);
             if(!plan.elements.some(e=>e.kind==='text')&&imageArea>=0.62*v.width*v.height){
@@ -153,6 +157,10 @@ async function openPdf(file:File,signal?:AbortSignal,onPage?:(n:number,total:num
             }
             if(plan.elements.some(e=>e.linkRanges?.some(range=>'page' in range)))
               plan.identityVersion=plan.identityVersion?.replace(engineIdentity,'pdfjs-5.4.624-plan-4');
+            if(background.count){
+              plan.background=background.color;
+              plan.identityVersion=plan.identityVersion?.replace(/-plan-\d+/,'-plan-6');
+            }
             plan.warnings=[...graphics.warnings];
             plan.unsupported=[...graphics.issues];
           }
@@ -160,7 +168,8 @@ async function openPdf(file:File,signal?:AbortSignal,onPage?:(n:number,total:num
             try{plan.reference.data=await render(page,'reference',signal);}
             catch(error){signal?.throwIfAborted();plan.referenceError=String(error);}
           }
-          plan.hash=digest(textEncoder.encode(JSON.stringify([plan.identityVersion,n,spec.w,spec.h,plan.elements,plan.unsupported])));
+          plan.hash=digest(textEncoder.encode(JSON.stringify([plan.identityVersion,n,spec.w,spec.h,plan.elements,plan.unsupported,
+            ...(plan.background?[plan.background]:[])])));
           return plan;
         }finally{page.cleanup();}
       }

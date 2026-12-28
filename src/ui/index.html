@@ -115,7 +115,11 @@ tr[data-state=FAILED] td:nth-child(3),tr[data-state=PARTIAL] td:nth-child(3){fon
       <input class="file" id="legacyJson" type="file" accept=".json,application/json" data-setting data-file>
       <label class="button" for="legacyJson">Studio JSON 열기</label>
       <button id="exportPlan" data-setting>선택 페이지 JSON 백업</button>
+      <input class="file" id="typographyPdf" type="file" accept=".pdf,application/pdf" data-setting>
+      <label class="button" for="typographyPdf">글꼴을 가져올 원본 PDF 선택</label>
+      <button id="clearTypography" data-setting hidden>글꼴 원본 해제</button>
     </div>
+    <small id="typographySource" hidden></small>
     <div class="grid">
       <label>기본 대체 글꼴<input id="font" placeholder="예: Inter" data-setting></label>
       <label>한글 대체 글꼴<input id="korean" placeholder="예: Noto Sans KR" data-setting></label>

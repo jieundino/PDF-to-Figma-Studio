@@ -12,7 +12,8 @@ namespace Studio {
       if(node.type!=='FRAME'||node.getPluginData('owner')!==node.id)continue;
       try{
         const [version,document,number,mode]=JSON.parse(node.getPluginData(KEY)||'[]');
-        if(version!==1||document!==doc||mode!=='editable'||!node.children.length)continue;
+        if(version!==1||document!==doc||mode!=='editable'||
+          (!node.children.length&&node.getPluginData('status')!=='COMPLETED'))continue;
         const entries=frames.get(number)??[];
         entries.push(node);
         frames.set(number,entries);

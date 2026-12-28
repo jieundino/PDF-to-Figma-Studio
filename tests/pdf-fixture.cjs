@@ -62,4 +62,14 @@ function outlinedText(file){
     stream('600 0 0 0 560 760 d1 0 0 560 760 re f')
   ],7);
 }
-module.exports={gradient,large,internalLinks,outlinedText};
+function pageBackground(file){
+  const page=contents=>`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Resources << /ExtGState << /Half 7 0 R >> >> /Contents ${contents} 0 R >>`;
+  writePdf(file,[
+    '<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>',
+    page(5),page(6),
+    stream('1 g 0 0 200 100 re f 0.2 0.4 0.8 rg 0 0 200 100 re f 0.2 0.4 0.8 rg 0 0 200 100 re f 0 g 20 20 15 10 re f 0.8 0.2 0.1 rg 0 0 200 100 re f'),
+    stream('1 g 0 0 200 100 re f 1 g .15 .15 199.7 99.7 re f q /Half gs 0 g 0 0 200 100 re f Q'),
+    '<< /Type /ExtGState /ca 0.5 >>'
+  ]);
+}
+module.exports={gradient,large,internalLinks,outlinedText,pageBackground};

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.6 · Restore typography from the original PDF
+
+- Optionally use a matching original PDF to recover font families and weights missing from Figma-exported Type 3 text.
+- Match text using page, text, position and size. Keep the exported text content, color and placement, and leave ambiguous matches to the existing font fallback.
+
+## 0.4.5 · Use frame fills for PDF page backgrounds
+
+- Fold consecutive, full-page solid backdrop rectangles into the editable frame fill. Preserve colored backgrounds, content overlays, and manually edited fills on resumed imports.
+- Remove same-color masked backdrops only when normal blending leaves the frame background unchanged.
+
 ## 0.4.4 · Figma PDF round-trip text
 
 - Detect metric-only Type 3 glyph programs. When a Figma-exported PDF has an unambiguous matching filled outline, replace it with editable text using the original outline color and stacking order.

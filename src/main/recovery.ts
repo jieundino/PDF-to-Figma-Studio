@@ -10,13 +10,13 @@ namespace Studio {
     frame.setPluginData('frameSignature',signature(frame,false));
   }
 
-  function createFrame(p:Plan,position:Position,o:Options,name:string){
+  function createFrame(p:Plan,position:Position,o:Options,name:string,mode:Mode){
     const frame=figma.createFrame();
     try{
       frame.name=name;
       frame.resize(p.w*o.scale,p.h*o.scale);
       frame.x=position.x;frame.y=position.y;
-      frame.fills=[paint('#ffffff')];
+      frame.fills=[paint(mode==='editable'?p.background??'#ffffff':'#ffffff')];
       frame.clipsContent=true;
       return frame;
     }catch(error){frame.remove();throw error;}
@@ -35,7 +35,7 @@ namespace Studio {
 
   function planRank(value:unknown){
     if(typeof value!=='string')return -1;
-    const match=value.match(/^pdfjs-5\.4\.624-plan-(\d+)(?:-ocr-([12]))?$/);
+    const match=value.match(/^pdfjs-5\.4\.624-plan-(\d+)(?:-ocr-([12])|-type-[a-f0-9]{64})?$/);
     return match?Number(match[1])*3+Number(match[2]??0):-1;
   }
 
@@ -165,7 +165,7 @@ namespace Studio {
       }
       const previouslyExisted=!!frame;
       if(!frame){
-        frame=createFrame(p,position,o,name);
+        frame=createFrame(p,position,o,name,mode);
         checkpoint(frame,key,p,o);owned=true;
       }
       const dimensionError=Math.abs(frame.width-p.w*o.scale)>1||Math.abs(frame.height-p.h*o.scale)>1;
@@ -176,7 +176,7 @@ namespace Studio {
         // The staged frame has no document identity until its replacement is committed.
         const original=frame, container=original.parent;
         const originalSignature=signature(original);
-        staging=createFrame(p,original,o,original.name);
+        staging=createFrame(p,original,o,original.name,mode);
         staging.visible=false;
         staging.setPluginData('stagedFor',key);
         const stagingErrors=await restoreMissing(staging,expected,o,r,cancel,progress,inject);

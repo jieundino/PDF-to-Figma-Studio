@@ -1,4 +1,5 @@
-import { forMode,openSource,type SourceDocument } from '../parser/document';
+import { digest,forMode,openSource,pdfEngine,type SourceDocument } from '../parser/document';
+import { restoreTypography } from '../parser/typography';
 import { comparePng } from './metrics';
 import { Previews } from './preview';
 import { PluginClient,Timeout } from './rpc';
@@ -29,6 +30,7 @@ const labels:Record<Studio.Status,string>={
 const retryable=(r:Row|undefined)=>!!r&&(r.status==='FAILED'||r.status==='CANCELLED'||
   (r.status==='PARTIAL'&&(r.missing.length>0||r.errors.length>0)));
 let doc:SourceDocument|undefined,previews:Previews|undefined;
+let typographyDoc:SourceDocument|undefined;
 let chosen=new Set<number>(),results=new Map<string,Row>();
 let loading=false,running=false,paused=false,job='',serial=0,abort:AbortController|undefined;
 const key=(page:number,mode:string)=>page+':'+mode;
@@ -60,6 +62,7 @@ async function openFile(file:File|undefined){
     const incoming=await openSource(file,controller.signal,(n,total)=>status(`페이지 정보 읽는 중 · ${n}/${total}`));
     await previews?.close();
     await doc?.close().catch(error=>log(String(error)));
+    await clearTypography();
     doc=incoming;chosen=new Set(doc.pages.map(p=>p.number));results=new Map();
     element('filename').textContent=doc.filename;
     const encryption=doc.encrypted===null?'암호화 정보 없음':doc.encrypted?'암호화됨':'암호화 없음';
@@ -78,6 +81,46 @@ async function openFile(file:File|undefined){
 for(const id of ['pdf','legacyJson'])input(id).onchange=()=>{
   const file=input(id).files?.[0];input(id).value='';void openFile(file);
 };
+async function clearTypography(){
+  const old=typographyDoc;
+  typographyDoc=undefined;
+  element('typographySource').hidden=true;
+  element('clearTypography').hidden=true;
+  await old?.close().catch(error=>log(String(error)));
+}
+input('typographyPdf').onchange=async()=>{
+  const picker=input('typographyPdf'),file=picker.files?.[0];
+  picker.value='';
+  if(!file||!doc||running||loading)return;
+  loading=true;controls();
+  let incoming:SourceDocument|undefined;
+  try{
+    incoming=await openSource(file);
+    if(incoming.engine!==pdfEngine||incoming.documentId===doc.documentId||incoming.pages.length!==doc.pages.length)
+      throw Error('가져올 PDF와 페이지 수가 같은 별도의 원본 PDF를 선택하세요.');
+    await clearTypography();
+    typographyDoc=incoming;incoming=undefined;
+    const label=element('typographySource');
+    label.textContent='글꼴 원본 · '+file.name;label.hidden=false;
+    element('clearTypography').hidden=false;
+    status('원본 PDF 글꼴 복원 준비 완료');
+  }catch(error){status(String(error));}
+  finally{await incoming?.close().catch(error=>log(String(error)));loading=false;controls();}
+};
+element('clearTypography').onclick=()=>{if(!running&&!loading)void clearTypography();};
+
+async function withTypography(plan:Studio.Plan,signal?:AbortSignal){
+  const donor=typographyDoc;
+  if(!donor||!plan.outlineTextIds?.length)return;
+  try{
+    const original=await donor.plan(plan.number,true,false,signal);
+    const matches=restoreTypography(plan,original);
+    if(matches.length){
+      plan.identityVersion='pdfjs-5.4.624-plan-7-type-'+donor.documentId;
+      plan.hash=digest(new TextEncoder().encode(JSON.stringify([plan.hash,donor.documentId,matches])));
+    }
+  }catch(error){signal?.throwIfAborted();plan.warnings.push('원본 PDF 글꼴 복원 실패: '+String(error));}
+}
 const drop=element('drop');
 drop.ondragover=event=>{event.preventDefault();if(!running&&!loading)drop.dataset.hover='true';};
 drop.ondragleave=()=>{delete drop.dataset.hover;};
@@ -219,7 +262,10 @@ async function run(action:'start'|'all'|'validate'|'retry'|'recover'){
       const needsEditable=modes.includes('editable');
       const needsRef=modes.includes('reference')||o.visual&&needsEditable;
       let plan:Studio.Plan|undefined,parseError:unknown;
-      try{plan=await source.plan(p.number,needsEditable,needsRef,signal,o.ocr);}
+      try{
+        plan=await source.plan(p.number,needsEditable,needsRef,signal,o.ocr);
+        if(needsEditable)await withTypography(plan,signal);
+      }
       catch(error){
         signal.throwIfAborted();
         parseError=error;
@@ -337,6 +383,7 @@ element('exportPlan').onclick=async()=>{
     for(const [index,p] of pages.entries()){
       status(`JSON 백업 준비 · ${index+1}/${pages.length}`);
       const plan=await source.plan(p.number,true,true,undefined,input('ocr').checked);
+      await withTypography(plan);
       if(plan.referenceError)throw Error('원본 PNG 렌더링 실패: '+plan.referenceError);
       parts.push((index?',':'')+JSON.stringify(plan));
     }

@@ -8,7 +8,7 @@ export interface PaintRun {
   index:number; font:string; unicode:string; color:string; opacity:number; mode:number;
   clips:Graphics['clips']; complex:boolean;
 }
-export interface IndexedElement { order:number; element:Studio.Element; outlinePaint?:{color:string;opacity:number}; }
+export interface IndexedElement { order:number; element:Studio.Element; outlinePaint?:{color:string;opacity:number}; backdrop?:'opaque'|'masked'; }
 type PdfObjects = PDFPageProxy['objs'];
 type Operators = Awaited<ReturnType<PDFPageProxy['getOperatorList']>>;
 type Arguments = any[];
@@ -147,7 +147,10 @@ export async function readGraphics(page:PDFPageProxy, operators:Operators, viewp
                 const outlinePaint=fillOnly&&!element.shape&&!element.vectorOffset&&
                   /^#[0-9a-f]{6}$/i.test(state.fill)&&state.fillAlpha>0?
                   {color:state.fill,opacity:state.fillAlpha}:undefined;
-                elements.push({order:i,element,outlinePaint});
+                const eligibleBackdrop=fillOnly&&element.shape==='rectangle'&&element.fillOpacity===1&&
+                  !state.blend&&/^#[0-9a-f]{6}$/i.test(state.fill);
+                const backdrop=eligibleBackdrop?(state.mask?'masked':'opaque'):undefined;
+                elements.push({order:i,element,outlinePaint,backdrop});
               }
             }
             if(nextClip){
